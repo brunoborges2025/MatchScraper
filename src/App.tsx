@@ -44,7 +44,7 @@ import {
   updateUserLeadStatus,
 } from './lib/firestoreStore';
 import { filterLeads, formatCapturedTimestamp, sortLeadsByDate } from './lib/radarRules';
-import { normalizeSearchCriteria } from './lib/searchCriteria';
+import { normalizeSearchCriteria, resolveIntentLabels } from './lib/searchCriteria';
 import type {
   DashboardStats,
   Lead,
@@ -58,7 +58,7 @@ import type {
 
 type ActiveView = 'leads' | 'groups' | 'settings';
 type StatusFilter = LeadStatus | 'TODOS';
-type IntentFilter = 'TODOS' | 'COMPRA' | 'ALUGUEL';
+type IntentFilter = 'TODOS' | 'COMPRA' | 'ALUGUEL' | 'PERMUTA_OU_OUTRO';
 
 const INITIAL_STATS: DashboardStats = {
   novos_hoje: 0,
@@ -75,12 +75,6 @@ const STATUS_TABS: Array<{ value: StatusFilter; label: string }> = [
   { value: 'CONTATADO', label: 'Contatados' },
   { value: 'DESCARTADO', label: 'Descartados' },
   { value: 'TODOS', label: 'Todos' },
-];
-
-const INTENT_TABS: Array<{ value: IntentFilter; label: string }> = [
-  { value: 'TODOS', label: 'Todas' },
-  { value: 'COMPRA', label: 'Compra' },
-  { value: 'ALUGUEL', label: 'Aluguel' },
 ];
 
 const LOCAL_SETTINGS_STORAGE_KEY = 'radar_imobiliario_local_settings_v1';
@@ -409,6 +403,18 @@ export default function App() {
   const activeGroups = isCloudMode ? cloudGroups : localGroups;
   const activeLastScan = isCloudMode ? cloudLastScan : localLastScan;
   const loadingLeads = isCloudMode ? loadingCloud : loadingLocalLeads;
+  const activeIntentLabels = useMemo(
+    () => resolveIntentLabels(searchCriteria),
+    [searchCriteria]
+  );
+  const intentTabs = useMemo<Array<{ value: IntentFilter; label: string }>>(
+    () => [
+      { value: 'TODOS', label: 'Todas' },
+      { value: 'COMPRA', label: activeIntentLabels.primary },
+      { value: 'ALUGUEL', label: activeIntentLabels.secondary },
+    ],
+    [activeIntentLabels]
+  );
 
   // 4. Mirror active groups & Gemini settings so the Chrome Extension always reads current links/rules
   useEffect(() => {
@@ -2041,7 +2047,7 @@ export default function App() {
                       aria-label="Filtrar por intenção"
                       className="inline-flex items-center rounded-[9px] border border-border-strong bg-surface overflow-hidden divide-x divide-border shrink-0"
                     >
-                      {INTENT_TABS.map((tab) => {
+                      {intentTabs.map((tab) => {
                         const active = intentFilter === tab.value;
                         return (
                           <button
@@ -2353,6 +2359,7 @@ export default function App() {
                         key={lead.id}
                         lead={lead}
                         nicheName={searchCriteria.nicheName}
+                        intentLabels={activeIntentLabels}
                         isUpdating={updatingLeadId === lead.id || deletingDiscarded}
                         selectable={statusFilter === 'DESCARTADO'}
                         selected={selectedDiscardedIds.has(lead.id)}

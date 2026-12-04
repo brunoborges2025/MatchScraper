@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NICHE_PRESETS, getNichePresetById } from './nichePresets';
+import { formatIntentLabel } from './radarRules';
 import {
+  DEFAULT_INTENT_LABELS,
   DEFAULT_SEARCH_CRITERIA,
   MAX_KEYWORDS_PER_LIST,
+  REAL_ESTATE_INTENT_LABELS,
   compilePromptMarkdown,
   isRealEstateNiche,
   normalizeSearchCriteria,
   parseKeywordInput,
+  resolveIntentLabels,
   sanitizeKeywordList,
 } from './searchCriteria';
 import { buildGeminiSystemInstruction } from '../../server/geminiFilter';
@@ -150,4 +154,25 @@ test('NICHE_PRESETS exposes 8 niche templates plus blank Personalizado skeleton 
   assert.match(compiled, /# Filtros de Ruído e Concorrentes \(IGNORAR \/ DESCARTAR/);
   assert.match(compiled, /- Leilão de seguradora/);
   assert.match(compiled, /# Regiões Prioritárias do Atendimento/);
+  assert.match(compiled, /"COMPRA"` → \*\*Compra\*\*/);
+  assert.match(compiled, /"ALUGUEL"` → \*\*Troca \/ Financ\.\*\*/);
+  assert.match(compiled, /"OUTRO"` → \*\*Indicação \/ Outro\*\*/);
+});
+
+test('resolveIntentLabels and formatIntentLabel adapt dynamically per niche and custom tags', () => {
+  assert.deepEqual(resolveIntentLabels({ nicheName: '' }), DEFAULT_INTENT_LABELS);
+  assert.deepEqual(
+    resolveIntentLabels({ nicheName: 'Mercado Imobiliário' }),
+    REAL_ESTATE_INTENT_LABELS
+  );
+
+  const solar = getNichePresetById('energia-solar');
+  assert.ok(solar);
+  const solarLabels = resolveIntentLabels(solar.criteria);
+  assert.equal(solarLabels.primary, 'Instalação');
+  assert.equal(solarLabels.secondary, 'Manutenção');
+  assert.equal(solarLabels.other, 'Orçamento / Dúvida');
+  assert.equal(formatIntentLabel('COMPRA', solarLabels), 'Instalação');
+  assert.equal(formatIntentLabel('ALUGUEL', solarLabels), 'Manutenção');
+  assert.equal(formatIntentLabel('PERMUTA_OU_OUTRO', solarLabels), 'Orçamento / Dúvida');
 });

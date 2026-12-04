@@ -21,6 +21,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Tag,
   X,
 } from 'lucide-react';
 import { formatSchedulerIntervalLabel } from '../lib/apifyFacebookParser';
@@ -29,11 +30,14 @@ import { NICHE_PRESETS, type NichePreset } from '../lib/nichePresets';
 import { formatCapturedTimestamp } from '../lib/radarRules';
 import {
   compilePromptMarkdown,
+  DEFAULT_INTENT_LABELS,
   DEFAULT_SEARCH_CRITERIA,
+  MAX_INTENT_LABEL_LENGTH,
   MAX_KEYWORDS_PER_LIST,
   MAX_SEARCH_GOAL_LENGTH,
   normalizeSearchCriteria,
   parseKeywordInput,
+  resolveIntentLabels,
 } from '../lib/searchCriteria';
 import type { GeminiModelOption, RadarSettings } from '../types/radar';
 
@@ -113,6 +117,7 @@ export function SettingsView({
   onNavigateToGroups,
 }: SettingsViewProps) {
   const initialCriteria = normalizeSearchCriteria(settings.searchCriteria);
+  const initialLabels = initialCriteria.intentLabels ?? resolveIntentLabels(initialCriteria);
 
   const [geminiModel, setGeminiModel] = useState<GeminiModelOption>(settings.geminiModel);
   const [minConfidence, setMinConfidence] = useState<number>(settings.minConfidence);
@@ -121,6 +126,17 @@ export function SettingsView({
   const [searchGoal, setSearchGoal] = useState<string>(initialCriteria.searchGoal);
   const [includeKeywords, setIncludeKeywords] = useState<string[]>(initialCriteria.includeKeywords);
   const [excludeKeywords, setExcludeKeywords] = useState<string[]>(initialCriteria.excludeKeywords);
+  const [intentPrimary, setIntentPrimary] = useState<string>(
+    initialCriteria.nicheName ? initialLabels.primary : initialCriteria.intentLabels?.primary ?? ''
+  );
+  const [intentSecondary, setIntentSecondary] = useState<string>(
+    initialCriteria.nicheName
+      ? initialLabels.secondary
+      : initialCriteria.intentLabels?.secondary ?? ''
+  );
+  const [intentOther, setIntentOther] = useState<string>(
+    initialCriteria.nicheName ? initialLabels.other : initialCriteria.intentLabels?.other ?? ''
+  );
   const [newIncludeInput, setNewIncludeInput] = useState('');
   const [newExcludeInput, setNewExcludeInput] = useState('');
 
@@ -145,6 +161,7 @@ export function SettingsView({
 
   useEffect(() => {
     const synced = normalizeSearchCriteria(settings.searchCriteria);
+    const resolved = resolveIntentLabels(synced);
     setGeminiModel(settings.geminiModel);
     setMinConfidence(settings.minConfidence);
     setPriorityLocations(settings.priorityLocations);
@@ -152,6 +169,11 @@ export function SettingsView({
     setSearchGoal(synced.searchGoal);
     setIncludeKeywords(synced.includeKeywords);
     setExcludeKeywords(synced.excludeKeywords);
+    setIntentPrimary(synced.nicheName ? resolved.primary : synced.intentLabels?.primary ?? '');
+    setIntentSecondary(
+      synced.nicheName ? resolved.secondary : synced.intentLabels?.secondary ?? ''
+    );
+    setIntentOther(synced.nicheName ? resolved.other : synced.intentLabels?.other ?? '');
   }, [settings]);
 
   useEffect(() => {
@@ -218,6 +240,9 @@ export function SettingsView({
     setSearchGoal(DEFAULT_SEARCH_CRITERIA.searchGoal);
     setIncludeKeywords([]);
     setExcludeKeywords([]);
+    setIntentPrimary('');
+    setIntentSecondary('');
+    setIntentOther('');
     setNewIncludeInput('');
     setNewExcludeInput('');
     setSaveFeedback(null);
@@ -228,6 +253,9 @@ export function SettingsView({
     setSearchGoal(preset.criteria.searchGoal);
     setIncludeKeywords([...preset.criteria.includeKeywords]);
     setExcludeKeywords([...preset.criteria.excludeKeywords]);
+    setIntentPrimary(preset.criteria.intentLabels?.primary ?? '');
+    setIntentSecondary(preset.criteria.intentLabels?.secondary ?? '');
+    setIntentOther(preset.criteria.intentLabels?.other ?? '');
     setNewIncludeInput('');
     setNewExcludeInput('');
     setSaveFeedback(null);
@@ -247,9 +275,23 @@ export function SettingsView({
           searchGoal,
           includeKeywords,
           excludeKeywords,
+          intentLabels: {
+            primary: intentPrimary,
+            secondary: intentSecondary,
+            other: intentOther,
+          },
         },
       }),
-    [priorityLocations, nicheName, searchGoal, includeKeywords, excludeKeywords]
+    [
+      priorityLocations,
+      nicheName,
+      searchGoal,
+      includeKeywords,
+      excludeKeywords,
+      intentPrimary,
+      intentSecondary,
+      intentOther,
+    ]
   );
 
   async function handleCopyCompiledPrompt() {
@@ -404,6 +446,11 @@ export function SettingsView({
       searchGoal,
       includeKeywords: finalInclude,
       excludeKeywords: finalExclude,
+      intentLabels: {
+        primary: intentPrimary,
+        secondary: intentSecondary,
+        other: intentOther,
+      },
     });
 
     try {
@@ -432,12 +479,24 @@ export function SettingsView({
   }
 
   const savedCriteria = normalizeSearchCriteria(settings.searchCriteria);
+  const savedResolvedLabels = resolveIntentLabels(savedCriteria);
+  const currentResolvedLabels = resolveIntentLabels({
+    nicheName,
+    intentLabels: {
+      primary: intentPrimary,
+      secondary: intentSecondary,
+      other: intentOther,
+    },
+  });
   const hasUnsavedChanges =
     geminiModel !== settings.geminiModel ||
     minConfidence !== settings.minConfidence ||
     priorityLocations.trim() !== settings.priorityLocations.trim() ||
     nicheName.trim() !== savedCriteria.nicheName ||
     searchGoal.trim() !== savedCriteria.searchGoal ||
+    currentResolvedLabels.primary !== savedResolvedLabels.primary ||
+    currentResolvedLabels.secondary !== savedResolvedLabels.secondary ||
+    currentResolvedLabels.other !== savedResolvedLabels.other ||
     JSON.stringify(includeKeywords) !== JSON.stringify(savedCriteria.includeKeywords) ||
     JSON.stringify(excludeKeywords) !== JSON.stringify(savedCriteria.excludeKeywords) ||
     newIncludeInput.trim().length > 0 ||
@@ -1082,6 +1141,102 @@ export function SettingsView({
                 Ajuda a IA a reconhecer apelidos locais e dar precisão na extração da região citada no post.
               </span>
             </p>
+          </div>
+        </div>
+
+        {/* Row 2.5: Configurable Intent Tags (3 categories per niche) */}
+        <div
+          data-testid="intent-labels-section"
+          className="rounded-xl bg-surface-inset border border-border p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+              <Tag className="w-3.5 h-3.5 text-text-secondary shrink-0" aria-hidden="true" />
+              <span>Tags de classificação dos leads</span>
+            </span>
+            <span className="text-[11.5px] text-text-secondary">
+              Defina os 3 rótulos exibidos nos filtros da fila, nos cards e no prompt do Gemini.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div>
+              <label
+                htmlFor="settings-intent-primary"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-text-primary mb-1"
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-intent-buy shrink-0"
+                />
+                <span>Tag 1 (Principal)</span>
+              </label>
+              <input
+                id="settings-intent-primary"
+                data-testid="intent-label-primary-input"
+                type="text"
+                maxLength={MAX_INTENT_LABEL_LENGTH}
+                value={intentPrimary}
+                onChange={(e) => {
+                  setIntentPrimary(e.target.value);
+                  setSaveFeedback(null);
+                }}
+                placeholder={DEFAULT_INTENT_LABELS.primary}
+                className="w-full h-9 px-3 rounded-[8px] border border-border-strong bg-surface hover:border-text-aux text-xs text-text-primary placeholder:text-text-aux transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="settings-intent-secondary"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-text-primary mb-1"
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-intent-rent shrink-0"
+                />
+                <span>Tag 2 (Secundária)</span>
+              </label>
+              <input
+                id="settings-intent-secondary"
+                data-testid="intent-label-secondary-input"
+                type="text"
+                maxLength={MAX_INTENT_LABEL_LENGTH}
+                value={intentSecondary}
+                onChange={(e) => {
+                  setIntentSecondary(e.target.value);
+                  setSaveFeedback(null);
+                }}
+                placeholder={DEFAULT_INTENT_LABELS.secondary}
+                className="w-full h-9 px-3 rounded-[8px] border border-border-strong bg-surface hover:border-text-aux text-xs text-text-primary placeholder:text-text-aux transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="settings-intent-other"
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-text-primary mb-1"
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-intent-other shrink-0"
+                />
+                <span>Tag 3 (Outros / Indicação)</span>
+              </label>
+              <input
+                id="settings-intent-other"
+                data-testid="intent-label-other-input"
+                type="text"
+                maxLength={MAX_INTENT_LABEL_LENGTH}
+                value={intentOther}
+                onChange={(e) => {
+                  setIntentOther(e.target.value);
+                  setSaveFeedback(null);
+                }}
+                placeholder={DEFAULT_INTENT_LABELS.other}
+                className="w-full h-9 px-3 rounded-[8px] border border-border-strong bg-surface hover:border-text-aux text-xs text-text-primary placeholder:text-text-aux transition-colors"
+              />
+            </div>
           </div>
         </div>
 

@@ -1,8 +1,21 @@
-import type { SearchCriteriaConfig } from '../types/radar';
+import type { IntentLabelsConfig, SearchCriteriaConfig } from '../types/radar';
 
 export const MAX_KEYWORDS_PER_LIST = 40;
 export const MAX_KEYWORD_LENGTH = 80;
 export const MAX_SEARCH_GOAL_LENGTH = 4000;
+export const MAX_INTENT_LABEL_LENGTH = 28;
+
+export const DEFAULT_INTENT_LABELS: IntentLabelsConfig = {
+  primary: 'Compra / Serviço',
+  secondary: 'Locação / Recorrente',
+  other: 'Orçamento / Indicação',
+};
+
+export const REAL_ESTATE_INTENT_LABELS: IntentLabelsConfig = {
+  primary: 'Compra',
+  secondary: 'Aluguel',
+  other: 'Permuta / Outro',
+};
 
 export const DEFAULT_SEARCH_CRITERIA: SearchCriteriaConfig = {
   nicheName: '',
@@ -32,6 +45,40 @@ export function sanitizeKeywordList(input: unknown, fallback: string[] = []): st
   return cleaned;
 }
 
+export function sanitizeRawIntentLabels(
+  input: Partial<IntentLabelsConfig> | null | undefined
+): IntentLabelsConfig | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const primary =
+    typeof input.primary === 'string'
+      ? input.primary.trim().replace(/\s+/g, ' ').slice(0, MAX_INTENT_LABEL_LENGTH)
+      : '';
+  const secondary =
+    typeof input.secondary === 'string'
+      ? input.secondary.trim().replace(/\s+/g, ' ').slice(0, MAX_INTENT_LABEL_LENGTH)
+      : '';
+  const other =
+    typeof input.other === 'string'
+      ? input.other.trim().replace(/\s+/g, ' ').slice(0, MAX_INTENT_LABEL_LENGTH)
+      : '';
+  if (!primary && !secondary && !other) return undefined;
+  return { primary, secondary, other };
+}
+
+export function resolveIntentLabels(
+  criteria: Partial<SearchCriteriaConfig> | null | undefined
+): IntentLabelsConfig {
+  const fallback = isRealEstateNiche(criteria?.nicheName)
+    ? REAL_ESTATE_INTENT_LABELS
+    : DEFAULT_INTENT_LABELS;
+  const raw = criteria?.intentLabels;
+  return {
+    primary: raw?.primary?.trim() || fallback.primary,
+    secondary: raw?.secondary?.trim() || fallback.secondary,
+    other: raw?.other?.trim() || fallback.other,
+  };
+}
+
 export function normalizeSearchCriteria(
   input: Partial<SearchCriteriaConfig> | null | undefined
 ): SearchCriteriaConfig {
@@ -49,13 +96,20 @@ export function normalizeSearchCriteria(
     typeof input.searchGoal === 'string'
       ? input.searchGoal.trim().slice(0, MAX_SEARCH_GOAL_LENGTH)
       : '';
+  const cleanedLabels = sanitizeRawIntentLabels(input.intentLabels);
 
-  return {
+  const normalized: SearchCriteriaConfig = {
     nicheName: rawNiche,
     searchGoal: rawGoal,
     includeKeywords: sanitizeKeywordList(input.includeKeywords, []),
     excludeKeywords: sanitizeKeywordList(input.excludeKeywords, []),
   };
+
+  if (cleanedLabels) {
+    normalized.intentLabels = cleanedLabels;
+  }
+
+  return normalized;
 }
 
 export function isRealEstateNiche(nicheName: string | null | undefined): boolean {
@@ -90,6 +144,7 @@ export function compilePromptMarkdown(options?: {
 }): string {
   const criteria = normalizeSearchCriteria(options?.searchCriteria);
   const realEstate = isRealEstateNiche(criteria.nicheName);
+  const labels = resolveIntentLabels(criteria);
   const nicheLabel = criteria.nicheName || 'Geral (qualquer segmento)';
   const goalBody =
     criteria.searchGoal ||
@@ -112,9 +167,12 @@ export function compilePromptMarkdown(options?: {
         ].join('\n')
       : '- Anúncios de empresas, vendedores ou prestadores oferecendo produto/serviço, spam, memes ou assuntos fora do tema.';
 
-  const intentRule = realEstate
-    ? '- `intent_type`: `"COMPRA"`, `"ALUGUEL"` ou `"OUTRO"`.'
-    : '- `intent_type`: `"COMPRA"` (adquirir/contratar/fechar serviço), `"ALUGUEL"` (locação/assinatura/temporada) ou `"OUTRO"` (orçamento, indicação, troca/permuta ou outra necessidade).';
+  const intentRule = [
+    '- `intent_type`: classifique a intenção usando o código interno correspondente às categorias deste nicho:',
+    `  - \`"COMPRA"\` → **${labels.primary}**`,
+    `  - \`"ALUGUEL"\` → **${labels.secondary}**`,
+    `  - \`"OUTRO"\` → **${labels.other}**`,
+  ].join('\n');
 
   const propertyTypeRule = realEstate
     ? '- `property_type`: tipo de imóvel procurado (ex.: `"Casa 2 quartos"`, `"Apartamento"`, `"Terreno"`, `"Kitnet"`).'

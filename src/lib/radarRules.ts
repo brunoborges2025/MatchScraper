@@ -1,4 +1,10 @@
-import type { Lead, LeadIntent, LeadStatus, RawPostInput } from '../types/radar';
+import type {
+  IntentLabelsConfig,
+  Lead,
+  LeadIntent,
+  LeadStatus,
+  RawPostInput,
+} from '../types/radar';
 
 export const MIN_POST_LENGTH = 20;
 
@@ -168,14 +174,17 @@ export function filterLeads(
   });
 }
 
-export function formatIntentLabel(intent: LeadIntent): string {
+export function formatIntentLabel(
+  intent: LeadIntent,
+  labels?: Partial<IntentLabelsConfig> | null
+): string {
   switch (intent) {
     case 'COMPRA':
-      return 'Compra';
+      return labels?.primary?.trim() || 'Compra';
     case 'ALUGUEL':
-      return 'Aluguel';
+      return labels?.secondary?.trim() || 'Aluguel';
     default:
-      return 'Permuta / Outro';
+      return labels?.other?.trim() || 'Permuta / Outro';
   }
 }
 

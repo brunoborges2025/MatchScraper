@@ -32,11 +32,18 @@ export interface MonitoredGroup {
   max_posts: number;
 }
 
+export interface IntentLabelsConfig {
+  primary: string;
+  secondary: string;
+  other: string;
+}
+
 export interface SearchCriteriaConfig {
   nicheName: string;
   searchGoal: string;
   includeKeywords: string[];
   excludeKeywords: string[];
+  intentLabels?: IntentLabelsConfig;
 }
 
 export interface RadarSettings {

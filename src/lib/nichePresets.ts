@@ -55,6 +55,11 @@ Identifique **pessoas físicas reais** publicando busca ativa por imóvel ou ped
         'CRECI, tabela promocional ou "agende sua visita"',
         'Memes, política ou assuntos fora do tema',
       ],
+      intentLabels: {
+        primary: 'Compra',
+        secondary: 'Aluguel',
+        other: 'Permuta / Outro',
+      },
     },
   },
   {
@@ -90,6 +95,11 @@ Identifique **compradores reais** procurando veículos ou pedindo recomendação
         'Peças avulsas, som automotivo ou lava-rápido anunciando',
         'Publicações de sinistro, memes ou notícias de trânsito',
       ],
+      intentLabels: {
+        primary: 'Compra',
+        secondary: 'Troca / Financ.',
+        other: 'Indicação / Outro',
+      },
     },
   },
   {
@@ -124,6 +134,11 @@ Identifique **proprietários de residências, comércios ou áreas rurais** com 
         'Notícias genéricas sobre tarifa ou política energética',
         'Spam ou corrente de grupo',
       ],
+      intentLabels: {
+        primary: 'Instalação',
+        secondary: 'Manutenção',
+        other: 'Orçamento / Dúvida',
+      },
     },
   },
   {
@@ -159,6 +174,11 @@ Identifique **clientes finais** precisando contratar mão de obra ou empresa par
         'Vaga de ajudante ou servente de obra',
         'Posts políticos, memes ou assuntos fora do tema',
       ],
+      intentLabels: {
+        primary: 'Obra / Reforma',
+        secondary: 'Manutenção',
+        other: 'Orçamento / Indicação',
+      },
     },
   },
   {
@@ -194,6 +214,11 @@ Identifique **pacientes e clientes reais** procurando atendimento particular ou 
         'Vaga para recepcionista, auxiliar ou dentista',
         'Correntes, notícias ou conteúdo fora do tema',
       ],
+      intentLabels: {
+        primary: 'Consulta / Proc.',
+        secondary: 'Estética / Plano',
+        other: 'Indicação / Dúvida',
+      },
     },
   },
   {
@@ -228,6 +253,11 @@ Identifique **pessoas físicas ou empresas** procurando proteção patrimonial, 
         'Reclamação genérica sem intenção de contratar novo plano',
         'Spam ou corrente de grupo',
       ],
+      intentLabels: {
+        primary: 'Nova Cotação',
+        secondary: 'Renovação / Plano',
+        other: 'Indicação / Dúvida',
+      },
     },
   },
   {
@@ -262,6 +292,11 @@ Identifique **anfitriões, noivos, pais e organizadores** buscando fornecedores 
         'Venda de itens usados de festa',
         'Memes, rifas ou spam',
       ],
+      intentLabels: {
+        primary: 'Contratação',
+        secondary: 'Locação / Espaço',
+        other: 'Orçamento / Indicação',
+      },
     },
   },
   {
@@ -296,6 +331,11 @@ Identifique **alunos ou pais/responsáveis** buscando aprendizado, aulas ou trei
         'Vaga de emprego para docente ou monitor',
         'Assuntos fora do tema ou spam',
       ],
+      intentLabels: {
+        primary: 'Curso / Matrícula',
+        secondary: 'Aula Particular',
+        other: 'Indicação / Dúvida',
+      },
     },
   },
   {

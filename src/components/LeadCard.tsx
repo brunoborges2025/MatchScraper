@@ -24,11 +24,12 @@ import {
   isSafeHttpUrl,
 } from '../lib/radarRules';
 import { isRealEstateNiche } from '../lib/searchCriteria';
-import type { Lead, LeadStatus } from '../types/radar';
+import type { IntentLabelsConfig, Lead, LeadStatus } from '../types/radar';
 
 interface LeadCardProps {
   lead: Lead;
   nicheName?: string;
+  intentLabels?: IntentLabelsConfig;
   isUpdating: boolean;
   selectable?: boolean;
   selected?: boolean;
@@ -51,6 +52,7 @@ function getInitials(name: string): string {
 export function LeadCard({
   lead,
   nicheName,
+  intentLabels,
   isUpdating,
   selectable = false,
   selected = false,
@@ -134,7 +136,7 @@ export function LeadCard({
           <span
             className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${intentBadgeClass}`}
           >
-            {formatIntentLabel(lead.intent_type)}
+            {formatIntentLabel(lead.intent_type, intentLabels)}
           </span>
 
           <span
