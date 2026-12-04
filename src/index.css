@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Neutral Minimalist SaaS Surfaces (Zero Orange) */
+  --color-canvas: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EEF0F3;
+  --color-surface-hover: #F3F4F6;
+  --color-surface-inset: #F8FAFC;
+
+  /* Typography & Hairline Borders */
+  --color-text-primary: #111827;
+  --color-text-secondary: #667085;
+  --color-text-muted: #667085;
+  --color-text-aux: #98A2B3;
+  --color-border: #E5E7EB;
+  --color-border-strong: #D0D5DD;
+
+  /* Primary Action (Graphite / Ink — Zero Orange) */
+  --color-ink: #111827;
+  --color-ink-hover: #273244;
+  --color-ink-active: #0B111D;
+  --color-accent: #111827;
+  --color-accent-hover: #273244;
+  --color-accent-active: #0B111D;
+  --color-accent-soft: #EEF0F3;
+  --color-accent-border: #D0D5DD;
+
+  /* Real Estate Intent Palette (Zero Orange) */
+  --color-intent-buy: #1D4ED8;
+  --color-intent-buy-soft: #EFF6FF;
+  --color-intent-buy-border: #DBEAFE;
+  --color-intent-rent: #15803D;
+  --color-intent-rent-soft: #EAF8EF;
+  --color-intent-rent-border: #BBF7D0;
+  --color-intent-other: #344054;
+  --color-intent-other-soft: #F2F4F7;
+  --color-intent-other-border: #D0D5DD;
+
+  /* Semantic Status Palette */
+  --color-success: #16A34A;
+  --color-success-text: #15803D;
+  --color-success-soft: #EAF8EF;
+  --color-success-hover: #DCFCE7;
+  --color-success-border: #BBF7D0;
+  --color-warning: #344054;
+  --color-warning-soft: #F2F4F7;
+  --color-warning-border: #D0D5DD;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+  --color-danger-border: #FECACA;
+
+  /* Subtle Plane Shadow */
+  --shadow-card: 0 2px 8px rgba(16, 24, 40, 0.04);
+}
+
+:root {
+  --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  summary {
+    &:focus-visible {
+      outline: 2px solid var(--color-ink);
+      outline-offset: 2px;
+    }
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/* Tactile micro-animations (transform + opacity only) */
+@keyframes radar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-radar-enter {
+  animation: radar-enter 180ms var(--ease-tactile) both;
+}
+
+/* Minimalist graphite range slider for Gemini confidence */
+.radar-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--color-border);
+  cursor: pointer;
+}
+
+.radar-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22);
+  transition: transform 150ms var(--ease-tactile), background-color 150ms ease;
+}
+
+.radar-range::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  background: var(--color-ink-hover);
+}
+
+.radar-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22);
+  transition: transform 150ms var(--ease-tactile), background-color 150ms ease;
+}
+
+.radar-range::-moz-range-thumb:hover {
+  transform: scale(1.1);
+  background: var(--color-ink-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

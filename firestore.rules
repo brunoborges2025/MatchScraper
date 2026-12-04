@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFacebookGroupUrl(url) {
+      return url is string
+        && url.size() >= 12
+        && url.size() <= 400
+        && url.matches('^https?://(www\\.|m\\.|web\\.)?facebook\\.com/groups/.*$');
+    }
+
+    function isValidOptionalHttpUrl(url) {
+      return url is string
+        && url.size() <= 400
+        && (url == '' || url.matches('^https?://.*$'));
+    }
+
+    // --- Entity Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+    function isValidRadarSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'geminiModel', 'minConfidence',
+          'priorityLocations', 'fbAccountLabel', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'geminiModel', 'minConfidence',
+          'priorityLocations', 'fbAccountLabel', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.geminiModel is string
+        && data.geminiModel.size() <= 64
+        && (data.geminiModel == 'gemini-4-hydrogen' || data.geminiModel == 'gemini-3.1-flash-lite')
+        && data.minConfidence is int
+        && data.minConfidence >= 0
+        && data.minConfidence <= 100
+        && data.priorityLocations is string
+        && data.priorityLocations.size() <= 300
+        && data.fbAccountLabel is string
+        && data.fbAccountLabel.size() <= 120
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMonitoredGroup(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'url', 'active', 'maxPosts', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'url', 'active', 'maxPosts', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 3
+        && data.name.size() <= 120
+        && isValidFacebookGroupUrl(data.url)
+        && data.active is bool
+        && data.maxPosts is int
+        && data.maxPosts >= 1
+        && data.maxPosts <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLead(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'postHash', 'groupName', 'authorName', 'authorUrl',
+          'postUrl', 'rawText', 'intentType', 'confidenceScore', 'propertyType',
+          'locationMentioned', 'budgetMentioned', 'contactInText', 'summary',
+          'suggestedOpener', 'status', 'capturedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'postHash', 'groupName', 'authorName', 'authorUrl',
+          'postUrl', 'rawText', 'intentType', 'confidenceScore', 'propertyType',
+          'locationMentioned', 'budgetMentioned', 'contactInText', 'summary',
+          'suggestedOpener', 'status', 'publishedAt', 'capturedAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.postHash is string
+        && data.postHash.size() >= 8
+        && data.postHash.size() <= 128
+        && data.postHash.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.groupName is string
+        && data.groupName.size() >= 1
+        && data.groupName.size() <= 140
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 120
+        && isValidOptionalHttpUrl(data.authorUrl)
+        && data.postUrl is string
+        && data.postUrl.size() >= 8
+        && data.postUrl.size() <= 400
+        && data.postUrl.matches('^https?://.*$')
+        && data.rawText is string
+        && data.rawText.size() >= 1
+        && data.rawText.size() <= 4000
+        && data.intentType is string
+        && data.intentType.size() <= 32
+        && (data.intentType == 'COMPRA' || data.intentType == 'ALUGUEL' || data.intentType == 'PERMUTA_OU_OUTRO')
+        && data.confidenceScore is int
+        && data.confidenceScore >= 0
+        && data.confidenceScore <= 100
+        && data.propertyType is string
+        && data.propertyType.size() >= 1
+        && data.propertyType.size() <= 120
+        && data.locationMentioned is string
+        && data.locationMentioned.size() >= 1
+        && data.locationMentioned.size() <= 160
+        && data.budgetMentioned is string
+        && data.budgetMentioned.size() >= 1
+        && data.budgetMentioned.size() <= 120
+        && data.contactInText is string
+        && data.contactInText.size() <= 20
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 400
+        && data.suggestedOpener is string
+        && data.suggestedOpener.size() >= 1
+        && data.suggestedOpener.size() <= 500
+        && data.status is string
+        && data.status.size() <= 20
+        && (data.status == 'NOVO' || data.status == 'CONTATADO' || data.status == 'DESCARTADO')
+        && (!('publishedAt' in data) || (data.publishedAt is string && data.publishedAt.size() <= 40))
+        && data.capturedAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSeenPost(data, userId) {
+      return data.keys().hasAll(['ownerId', 'postHash', 'isLead', 'seenAt'])
+        && data.keys().hasOnly(['ownerId', 'postHash', 'isLead', 'seenAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.postHash is string
+        && data.postHash.size() >= 8
+        && data.postHash.size() <= 128
+        && data.postHash.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.isLead is bool
+        && data.seenAt is timestamp
+        && data.seenAt == request.time;
+    }
+
+    function isValidScanRun(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'status', 'postsCollected', 'postsNew',
+          'leadsCreated', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'status', 'postsCollected', 'postsNew',
+          'leadsCreated', 'message', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.status is string
+        && data.status.size() <= 20
+        && (data.status == 'COMPLETED' || data.status == 'ERROR')
+        && data.postsCollected is int
+        && data.postsCollected >= 0
+        && data.postsCollected <= 1000
+        && data.postsNew is int
+        && data.postsNew >= 0
+        && data.postsNew <= 1000
+        && data.leadsCreated is int
+        && data.leadsCreated >= 0
+        && data.leadsCreated <= 1000
+        && data.message is string
+        && data.message.size() <= 500
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection Rules (Pillar 3, 6, 8) ---
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(userId) && settingId == 'default';
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'default'
+        && isValidRadarSettings(incoming(), userId);
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'default'
+        && isValidRadarSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'geminiModel', 'minConfidence', 'priorityLocations', 'fbAccountLabel', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/groups/{groupId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(groupId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(groupId)
+        && isValidMonitoredGroup(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(groupId)
+        && isValidMonitoredGroup(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'active', 'maxPosts', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(groupId);
+    }
+
+    match /users/{userId}/leads/{leadId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(leadId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(leadId)
+        && isValidLead(incoming(), userId)
+        && incoming().postHash == leadId
+        && incoming().capturedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(leadId)
+        && isValidLead(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().postHash == existing().postHash
+        && incoming().capturedAt == existing().capturedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(leadId);
+    }
+
+    match /users/{userId}/seen_posts/{postHash} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(postHash);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(postHash)
+        && isValidSeenPost(incoming(), userId)
+        && incoming().postHash == postHash;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/scan_runs/{runId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(runId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(runId)
+        && isValidScanRun(incoming(), userId);
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

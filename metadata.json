@@ -1,0 +1,6 @@
+{
+  "name": "MatchScraper",
+  "description": "Plataforma personalizável para monitoramento de grupos do Facebook com qualificação de leads via Gemini AI para qualquer segmento.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

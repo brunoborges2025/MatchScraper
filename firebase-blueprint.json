@@ -1,0 +1,299 @@
+{
+  "entities": {
+    "RadarSettings": {
+      "title": "RadarSettings",
+      "description": "Configurações online do filtro Gemini e preferências do workspace do usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "geminiModel": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.1-flash-lite"]
+        },
+        "minConfidence": {
+          "type": "integer"
+        },
+        "priorityLocations": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "fbAccountLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "geminiModel",
+        "minConfidence",
+        "priorityLocations",
+        "fbAccountLabel",
+        "updatedAt"
+      ]
+    },
+    "MonitoredGroup": {
+      "title": "MonitoredGroup",
+      "description": "Grupo do Facebook configurado pelo usuário para captura de demanda imobiliária.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 400,
+          "pattern": "^https?://(www\\.|m\\.|web\\.)?facebook\\.com/groups/.*$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "maxPosts": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "url",
+        "active",
+        "maxPosts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Lead de demanda imobiliária qualificado pelo Gemini AI e pertencente ao usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "groupName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "postUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 400
+        },
+        "rawText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "intentType": {
+          "type": "string",
+          "enum": ["COMPRA", "ALUGUEL", "PERMUTA_OU_OUTRO"]
+        },
+        "confidenceScore": {
+          "type": "integer"
+        },
+        "propertyType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "locationMentioned": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "budgetMentioned": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "contactInText": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "suggestedOpener": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NOVO", "CONTATADO", "DESCARTADO"]
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Data/hora ISO-8601 da publicação original do post no Facebook (vazio se indisponível)."
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "postHash",
+        "groupName",
+        "authorName",
+        "authorUrl",
+        "postUrl",
+        "rawText",
+        "intentType",
+        "confidenceScore",
+        "propertyType",
+        "locationMentioned",
+        "budgetMentioned",
+        "contactInText",
+        "summary",
+        "suggestedOpener",
+        "status",
+        "capturedAt",
+        "updatedAt"
+      ]
+    },
+    "SeenPost": {
+      "title": "SeenPost",
+      "description": "Registro imutável de hash SHA-256 de post já avaliado para economizar cota do Gemini.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isLead": {
+          "type": "boolean"
+        },
+        "seenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "postHash", "isLead", "seenAt"]
+    },
+    "ScanRun": {
+      "title": "ScanRun",
+      "description": "Histórico imutável de execuções do filtro Gemini sobre lotes de posts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETED", "ERROR"]
+        },
+        "postsCollected": {
+          "type": "integer"
+        },
+        "postsNew": {
+          "type": "integer"
+        },
+        "leadsCreated": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "status",
+        "postsCollected",
+        "postsNew",
+        "leadsCreated",
+        "message",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RadarSettings" },
+      "description": "Preferências do modelo Gemini, confiança mínima e regiões prioritárias do usuário."
+    },
+    "/users/{userId}/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/MonitoredGroup" },
+      "description": "Grupos do Facebook monitorados pelo usuário."
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Leads qualificados pelo Gemini pertencentes exclusivamente ao usuário."
+    },
+    "/users/{userId}/seen_posts/{postHash}": {
+      "schema": { "$ref": "#/entities/SeenPost" },
+      "description": "Hashes de deduplicação já analisados pelo usuário."
+    },
+    "/users/{userId}/scan_runs/{runId}": {
+      "schema": { "$ref": "#/entities/ScanRun" },
+      "description": "Histórico de varreduras e classificações em lote."
+    }
+  }
+}

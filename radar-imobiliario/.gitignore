@@ -1,0 +1,11 @@
+.env
+data/fb_session/
+data/leads.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store

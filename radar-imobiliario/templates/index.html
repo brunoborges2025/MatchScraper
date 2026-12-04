@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radar Imobiliário — Dashboard Local</title>
+    <style>
+      :root {
+        --header-bg: #1f2937;
+        --canvas-bg: #f9fafb;
+        --card-bg: #ffffff;
+        --border: #e5e7eb;
+        --text-primary: #111827;
+        --text-secondary: #4b5563;
+        --text-muted: #6b7280;
+        --accent: #ff9900;
+        --accent-hover: #e68a00;
+        --success: #15803d;
+        --danger: #b91c1c;
+        --info: #1d4ed8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--canvas-bg);
+        color: var(--text-primary);
+        line-height: 1.5;
+      }
+
+      header {
+        background: var(--header-bg);
+        color: #ffffff;
+        padding: 16px 24px;
+        border-bottom: 1px solid #374151;
+      }
+
+      .header-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .stats-bar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font-size: 13px;
+        color: #d1d5db;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stats-bar strong {
+        color: #ffffff;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #111827;
+        border: none;
+        border-radius: 6px;
+        padding: 9px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 150ms ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .alert-banner {
+        display: none;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        border-radius: 6px;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: var(--danger);
+        font-size: 14px;
+      }
+
+      .alert-banner.visible {
+        display: block;
+      }
+
+      .scan-meta {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .tab-group {
+        display: inline-flex;
+        gap: 4px;
+        background: #eef0f3;
+        padding: 4px;
+        border-radius: 8px;
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        padding: 7px 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .tab-btn.active {
+        background: #ffffff;
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      }
+
+      .lead-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .lead-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+      }
+
+      .lead-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .intent-compra {
+        color: var(--info);
+        font-weight: 700;
+      }
+
+      .intent-aluguel {
+        color: var(--success);
+        font-weight: 700;
+      }
+
+      .lead-author {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+
+      .lead-summary {
+        margin: 0 0 14px;
+        font-size: 15px;
+        color: var(--text-primary);
+      }
+
+      .facts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+        font-size: 13px;
+      }
+
+      .fact-label {
+        color: var(--text-muted);
+        display: block;
+        font-size: 12px;
+      }
+
+      .fact-value {
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .opener-box {
+        background: #f9fafb;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .opener-text {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin: 0;
+        flex: 1;
+      }
+
+      details {
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .raw-text {
+        margin-top: 8px;
+        white-space: pre-wrap;
+        padding: 10px 12px;
+        background: #f9fafb;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+
+      .actions-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .action-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .btn-link,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 13px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: #ffffff;
+        color: var(--text-primary);
+      }
+
+      .btn-link.fb {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #111827;
+      }
+
+      .btn-link.wa {
+        border-color: #16a34a;
+        color: var(--success);
+      }
+
+      .btn-secondary.contacted {
+        border-color: #15803d;
+        color: var(--success);
+      }
+
+      .btn-secondary.discard {
+        color: var(--danger);
+      }
+
+      .empty-state {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 40px 24px;
+        text-align: center;
+        color: var(--text-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">Radar Imobiliário</div>
+        <div class="stats-bar">
+          <span>Novos hoje: <strong id="stat-today">{{ stats.novos_hoje }}</strong></span>
+          <span>Em aberto: <strong id="stat-open">{{ stats.total_novos }}</strong></span>
+          <span>Contatados: <strong id="stat-contacted">{{ stats.total_contatados }}</strong></span>
+        </div>
+        <button id="scan-btn" class="btn-primary" type="button">Rodar Varredura Agora</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="checkpoint-alert" class="alert-banner" role="alert"></div>
+      <div id="scan-meta" class="scan-meta">
+        {% if last_scan %}
+          Última execução: {{ last_scan.finished_at or last_scan.started_at }} — {{ last_scan.message }}
+        {% else %}
+          Nenhuma varredura executada ainda.
+        {% endif %}
+      </div>
+
+      <section class="controls" aria-label="Filtros de leads">
+        <div class="tab-group" id="status-tabs" role="tablist">
+          <button class="tab-btn active" data-status="NOVO" type="button">Novos</button>
+          <button class="tab-btn" data-status="CONTATADO" type="button">Contatados</button>
+          <button class="tab-btn" data-status="DESCARTADO" type="button">Descartados</button>
+          <button class="tab-btn" data-status="TODOS" type="button">Todos</button>
+        </div>
+
+        <div class="tab-group" id="intent-tabs" role="group" aria-label="Filtro por intenção">
+          <button class="tab-btn active" data-intent="TODOS" type="button">Todas intenções</button>
+          <button class="tab-btn" data-intent="COMPRA" type="button">Compra</button>
+          <button class="tab-btn" data-intent="ALUGUEL" type="button">Aluguel</button>
+        </div>
+      </section>
+
+      <div id="lead-list" class="lead-list"></div>
+    </main>
+
+    <script>
+      const state = { status: "NOVO", intent: "TODOS", pollTimer: null };
+
+      function safeHttpUrl(url) {
+        if (!url) return null;
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+            return parsed.href;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function buildWhatsAppUrl(digits) {
+        const clean = String(digits || "").replace(/\D+/g, "");
+        if (clean.length < 10) return null;
+        const withCountry = clean.startsWith("55") ? clean : "55" + clean;
+        return "https://wa.me/" + withCountry;
+      }
+
+      function updateStats(stats) {
+        if (!stats) return;
+        document.getElementById("stat-today").textContent = stats.novos_hoje;
+        document.getElementById("stat-open").textContent = stats.total_novos;
+        document.getElementById("stat-contacted").textContent = stats.total_contatados;
+      }
+
+      function renderLeads(leads) {
+        const container = document.getElementById("lead-list");
+        container.replaceChildren();
+
+        if (!leads.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "Nenhum lead encontrado para os filtros selecionados.";
+          container.appendChild(empty);
+          return;
+        }
+
+        for (const lead of leads) {
+          const card = document.createElement("article");
+          card.className = "lead-card";
+
+          const meta = document.createElement("div");
+          meta.className = "lead-meta";
+
+          const intentEl = document.createElement("span");
+          intentEl.textContent = lead.intent_type;
+          intentEl.className =
+            lead.intent_type === "COMPRA" ? "intent-compra" : "intent-aluguel";
+
+          const sep1 = document.createTextNode(" · ");
+          const scoreEl = document.createElement("span");
+          scoreEl.textContent = "Confiança " + lead.confidence_score + "%";
+
+          const sep2 = document.createTextNode(" · ");
+          const groupEl = document.createElement("span");
+          groupEl.textContent = lead.group_name;
+
+          const sep3 = document.createTextNode(" · ");
+          const timeEl = document.createElement("span");
+          timeEl.textContent = lead.captured_at;
+
+          meta.append(intentEl, sep1, scoreEl, sep2, groupEl, sep3, timeEl);
+
+          const author = document.createElement("h2");
+          author.className = "lead-author";
+          author.textContent = lead.author_name;
+
+          const summary = document.createElement("p");
+          summary.className = "lead-summary";
+          summary.textContent = lead.summary;
+
+          const facts = document.createElement("div");
+          facts.className = "facts-grid";
+          const factItems = [
+            ["Imóvel", lead.property_type],
+            ["Região", lead.location_mentioned],
+            ["Orçamento", lead.budget_mentioned],
+          ];
+          for (const [label, value] of factItems) {
+            const cell = document.createElement("div");
+            const l = document.createElement("span");
+            l.className = "fact-label";
+            l.textContent = label;
+            const v = document.createElement("span");
+            v.className = "fact-value";
+            v.textContent = value || "Não informado";
+            cell.append(l, v);
+            facts.appendChild(cell);
+          }
+
+          const openerBox = document.createElement("div");
+          openerBox.className = "opener-box";
+          const openerText = document.createElement("p");
+          openerText.className = "opener-text";
+          openerText.textContent = lead.suggested_opener;
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn-secondary";
+          copyBtn.textContent = "Copiar texto";
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(lead.suggested_opener);
+              copyBtn.textContent = "Copiado!";
+              setTimeout(() => (copyBtn.textContent = "Copiar texto"), 1800);
+            } catch (_) {}
+          });
+          openerBox.append(openerText, copyBtn);
+
+          const details = document.createElement("details");
+          const detailsSummary = document.createElement("summary");
+          detailsSummary.textContent = "Ver texto original do post";
+          const rawDiv = document.createElement("div");
+          rawDiv.className = "raw-text";
+          rawDiv.textContent = lead.raw_text;
+          details.append(detailsSummary, rawDiv);
+
+          const actionsRow = document.createElement("div");
+          actionsRow.className = "actions-row";
+
+          const directGroup = document.createElement("div");
+          directGroup.className = "action-group";
+
+          const safePostUrl = safeHttpUrl(lead.post_url);
+          if (safePostUrl) {
+            const fbLink = document.createElement("a");
+            fbLink.className = "btn-link fb";
+            fbLink.href = safePostUrl;
+            fbLink.target = "_blank";
+            fbLink.rel = "noopener noreferrer";
+            fbLink.textContent = "Abrir Post no Facebook";
+            directGroup.appendChild(fbLink);
+          }
+
+          const safeAuthorUrl = safeHttpUrl(lead.author_url);
+          if (safeAuthorUrl) {
+            const profileLink = document.createElement("a");
+            profileLink.className = "btn-link";
+            profileLink.href = safeAuthorUrl;
+            profileLink.target = "_blank";
+            profileLink.rel = "noopener noreferrer";
+            profileLink.textContent = "Ver Perfil";
+            directGroup.appendChild(profileLink);
+          }
+
+          const waUrl = buildWhatsAppUrl(lead.contact_in_text);
+          if (waUrl) {
+            const waLink = document.createElement("a");
+            waLink.className = "btn-link wa";
+            waLink.href = waUrl;
+            waLink.target = "_blank";
+            waLink.rel = "noopener noreferrer";
+            waLink.textContent = "Abrir WhatsApp";
+            directGroup.appendChild(waLink);
+          }
+
+          const manageGroup = document.createElement("div");
+          manageGroup.className = "action-group";
+
+          if (lead.status !== "CONTATADO") {
+            const contactedBtn = document.createElement("button");
+            contactedBtn.type = "button";
+            contactedBtn.className = "btn-secondary contacted";
+            contactedBtn.textContent = "Marcar como Contatado";
+            contactedBtn.addEventListener("click", () =>
+              setLeadStatus(lead.id, "CONTATADO")
+            );
+            manageGroup.appendChild(contactedBtn);
+          }
+
+          if (lead.status !== "DESCARTADO") {
+            const discardBtn = document.createElement("button");
+            discardBtn.type = "button";
+            discardBtn.className = "btn-secondary discard";
+            discardBtn.textContent = "Descartar";
+            discardBtn.addEventListener("click", () =>
+              setLeadStatus(lead.id, "DESCARTADO")
+            );
+            manageGroup.appendChild(discardBtn);
+          }
+
+          actionsRow.append(directGroup, manageGroup);
+          card.append(meta, author, summary, facts, openerBox, details, actionsRow);
+          container.appendChild(card);
+        }
+      }
+
+      async function loadLeads() {
+        const params = new URLSearchParams({
+          status: state.status,
+          intent: state.intent,
+        });
+        const res = await fetch("/api/leads?" + params.toString());
+        const data = await res.json();
+        updateStats(data.stats);
+        renderLeads(data.leads || []);
+      }
+
+      async function setLeadStatus(leadId, status) {
+        const res = await fetch("/api/leads/" + leadId + "/status", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        if (res.ok) {
+          await loadLeads();
+        }
+      }
+
+      async function pollScanStatus() {
+        const res = await fetch("/api/scan/status");
+        const data = await res.json();
+        const btn = document.getElementById("scan-btn");
+        const meta = document.getElementById("scan-meta");
+        const alertEl = document.getElementById("checkpoint-alert");
+
+        updateStats(data.stats);
+
+        if (data.running) {
+          btn.disabled = true;
+          btn.textContent = "Varredura em andamento...";
+          if (!state.pollTimer) {
+            state.pollTimer = setInterval(pollScanStatus, 3000);
+          }
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Rodar Varredura Agora";
+          if (state.pollTimer) {
+            clearInterval(state.pollTimer);
+            state.pollTimer = null;
+            await loadLeads();
+          }
+        }
+
+        if (data.last_scan) {
+          meta.textContent =
+            "Última execução: " +
+            (data.last_scan.finished_at || data.last_scan.started_at) +
+            " — " +
+            (data.last_scan.message || "");
+          if (data.last_scan.checkpoint_alert) {
+            alertEl.textContent =
+              "Alerta de Checkpoint do Facebook: " + data.last_scan.message;
+            alertEl.classList.add("visible");
+          } else {
+            alertEl.classList.remove("visible");
+          }
+        }
+      }
+
+      document.getElementById("status-tabs").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-status]");
+        if (!btn) return;
+        state.status = btn.dataset.status;
+        document
+          .querySelectorAll("#status-tabs .tab-btn")
+          .forEach((b) => b.classList.toggle("active", b === btn));
+        loadLeads();
+      });
+
+      document.getElementById("intent-tabs").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-intent]");
+        if (!btn) return;
+        state.intent = btn.dataset.intent;
+        document
+          .querySelectorAll("#intent-tabs .tab-btn")
+          .forEach((b) => b.classList.toggle("active", b === btn));
+        loadLeads();
+      });
+
+      document.getElementById("scan-btn").addEventListener("click", async () => {
+        await fetch("/api/scan", { method: "POST" });
+        await pollScanStatus();
+      });
+
+      loadLeads();
+      pollScanStatus();
+    </script>
+  </body>
+</html>
